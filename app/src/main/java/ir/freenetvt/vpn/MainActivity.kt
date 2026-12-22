@@ -1,9 +1,12 @@
 package ir.freenetvt.vpn
 
+import android.app.Activity
 import android.content.Intent
+import android.net.VpnService
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.google.android.material.button.MaterialButton
@@ -27,6 +30,19 @@ class MainActivity : AppCompatActivity() {
             val s = elapsedSeconds % 60
             binding.tvTimer.text = String.format("%02d:%02d:%02d", h, m, s)
             handler.postDelayed(this, 1000)
+        }
+    }
+
+    private val vpnPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            launchVpnService()
+        } else {
+            isConnected = false
+            handler.removeCallbacks(timerRunnable)
+            renderDisconnectedState()
+            binding.tvStatus.text = "VPN permission denied"
         }
     }
 
@@ -71,29 +87,47 @@ class MainActivity : AppCompatActivity() {
     private fun startAutoConnect() {
         val btn = binding.btnConnect as MaterialButton
         btn.isEnabled = false
-        btn.text = "SCANNING"
-        binding.tvStatus.text = "Searching fastest $selectedProtocol node..."
-        binding.tvLocation.text = "Location: Auto-selecting..."
+        btn.text = "CONNECTING"
+        binding.tvStatus.text = "Checking VPN permission • $selectedProtocol"
+        binding.tvLocation.text = "Location: Local TUN"
 
-        handler.postDelayed({
-            isConnected = true
-            elapsedSeconds = 0L
-            btn.isEnabled = true
-            btn.text = "DISCONNECT"
-            btn.strokeColor = ContextCompat.getColorStateList(this, R.color.accent_green)
+        val prepareIntent = VpnService.prepare(this)
+        if (prepareIntent != null) {
+            vpnPermissionLauncher.launch(prepareIntent)
+        } else {
+            launchVpnService()
+        }
+    }
 
-            binding.tvStatus.text = "Connected • $selectedProtocol"
-            binding.tvLocation.text = "Germany, Berlin"
-            binding.tvPing.text = "Best ping: 48 ms • Auto-routed"
-            binding.tvDown.text = "↓ 18.4 MB/s"
-            binding.tvUp.text = "↑ 6.2 MB/s"
+    private fun launchVpnService() {
+        val serviceIntent = Intent(this, FreenetVpnService::class.java).apply {
+            action = FreenetVpnService.ACTION_START
+        }
+        ContextCompat.startForegroundService(this, serviceIntent)
 
-            handler.removeCallbacks(timerRunnable)
-            handler.postDelayed(timerRunnable, 1000)
-        }, 900)
+        val btn = binding.btnConnect as MaterialButton
+        isConnected = true
+        elapsedSeconds = 0L
+        btn.isEnabled = true
+        btn.text = "DISCONNECT"
+        btn.strokeColor = ContextCompat.getColorStateList(this, R.color.accent_green)
+
+        binding.tvStatus.text = "Connected • $selectedProtocol"
+        binding.tvLocation.text = "TUN Active (10.66.0.2)"
+        binding.tvPing.text = "Local interface established"
+        binding.tvDown.text = "↓ 0 MB/s"
+        binding.tvUp.text = "↑ 0 MB/s"
+
+        handler.removeCallbacks(timerRunnable)
+        handler.postDelayed(timerRunnable, 1000)
     }
 
     private fun disconnect() {
+        val stopIntent = Intent(this, FreenetVpnService::class.java).apply {
+            action = FreenetVpnService.ACTION_STOP
+        }
+        ContextCompat.startForegroundService(this, stopIntent)
+
         isConnected = false
         handler.removeCallbacks(timerRunnable)
         renderDisconnectedState()
