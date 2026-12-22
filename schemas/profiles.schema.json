@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FreeNetVT Profiles",
+  "type": "object",
+  "required": ["version", "profiles"],
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "updated_at": { "type": "string" },
+    "profiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "protocol", "endpoint", "port", "mtu"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "protocol": {
+            "type": "string",
+            "enum": ["openvpn", "ikev2", "masque", "wireguard", "warp"]
+          },
+          "endpoint": { "type": "string" },
+          "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+          "mtu": { "type": "integer", "minimum": 1200, "maximum": 1500 },
+          "healthy": { "type": "boolean", "default": true },
+          "native_only": { "type": "boolean", "default": false },
+          "source_file": { "type": "string" },
+          "carrier_hint": { "type": "string" }
+        },
+        "additionalProperties": true
+      }
+    }
+  }
+}
