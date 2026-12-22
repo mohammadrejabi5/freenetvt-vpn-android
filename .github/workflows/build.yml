@@ -1,8 +1,8 @@
-name: Build FreeNetVT VPN APK
+name: Build Debug APK
 
 on:
   push:
-    branches: [ main ]
+    branches: [ "main" ]
   workflow_dispatch:
 
 jobs:
@@ -104,18 +104,18 @@ jobs:
           if [ ! -f app/src/main/AndroidManifest.xml ]; then
             cat <<'EOF' > app/src/main/AndroidManifest.xml
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-              <application
-                  android:label="FreeNetVT VPN"
-                  android:theme="@style/Theme.AppCompat.DayNight.NoActionBar">
-                  <activity
-                      android:name=".MainActivity"
-                      android:exported="true">
-                      <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.LAUNCHER" />
-                      </intent-filter>
-                  </activity>
-              </application>
+            <application
+              android:label="FreeNetVT VPN"
+              android:theme="@style/Theme.AppCompat.DayNight.NoActionBar">
+              <activity
+                android:name=".MainActivity"
+                android:exported="true">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN" />
+                  <category android:name="android.intent.category.LAUNCHER" />
+                </intent-filter>
+              </activity>
+            </application>
           </manifest>
           EOF
           fi
@@ -124,40 +124,57 @@ jobs:
             cat <<'EOF' > app/src/main/res/layout/activity_main.xml
           <?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-              android:layout_width="match_parent"
-              android:layout_height="match_parent"
-              android:gravity="center"
-              android:orientation="vertical"
-              android:padding="24dp">
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="24dp">
 
-              <TextView
-                  android:id="@+id/statusText"
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:text="Profiles: 0"
-                  android:textSize="18sp" />
+            <TextView
+              android:id="@+id/statusText"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:text="Profiles: 0"
+              android:textSize="18sp" />
 
-              <Button
-                  android:id="@+id/toggleButton"
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:layout_marginTop="16dp"
-                  android:text="Connect" />
+            <Button
+              android:id="@+id/toggleButton"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:layout_marginTop="16dp"
+              android:text="Connect" />
           </LinearLayout>
           EOF
           fi
 
-          if [ ! -f app/src/main/java/ir/freenetvt/vpn/ProfileRepository.kt ]; then
-            cat <<'EOF' > app/src/main/java/ir/freenetvt/vpn/ProfileRepository.kt
+          cat <<'EOF' > app/src/main/java/ir/freenetvt/vpn/ProfileRepository.kt
           package ir.freenetvt.vpn
 
           import android.content.Context
 
           class ProfileRepository(private val context: Context) {
-              fun loadProfilesCountSafe(): Int = 0
+
+              enum class ProtocolType {
+                  MASQUE,
+                  IKEV2,
+                  WIREGUARD,
+                  WARP,
+                  OPENVPN
+              }
+
+              fun loadProfilesCountSafe(): Int {
+                  return try {
+                      loadAllProfiles().size
+                  } catch (_: Exception) {
+                      0
+                  }
+              }
+
+              fun loadAllProfiles(): List<String> = emptyList()
+
+              fun profilesByProtocol(type: ProtocolType): List<String> = emptyList()
           }
           EOF
-          fi
 
       - name: Build Debug APK
         run: |
