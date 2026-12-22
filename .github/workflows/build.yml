@@ -8,7 +8,6 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -17,9 +16,10 @@ jobs:
         uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: 17
+          java-version: "17"
 
       - name: Normalize Gradle files
+        shell: bash
         run: |
           set -e
           rm -rf rapper
@@ -108,6 +108,7 @@ jobs:
 
           cat <<'EOF' > app/src/main/AndroidManifest.xml
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
               <application
                   android:label="FreeNetVT VPN"
                   android:theme="@style/Theme.FreenetVT">
@@ -122,12 +123,20 @@ jobs:
                   <activity
                       android:name=".SettingsActivity"
                       android:exported="false" />
+                  <service
+                      android:name=".FreenetVpnService"
+                      android:permission="android.permission.BIND_VPN_SERVICE"
+                      android:exported="false">
+                      <intent-filter>
+                          <action android:name="android.net.VpnService" />
+                      </intent-filter>
+                  </service>
               </application>
           </manifest>
           EOF
 
-          if [ ! -f app/src/main/res/layout/activity_main.xml ]; then
-            cat <<'EOF' > app/src/main/res/layout/activity_main.xml
+          rm -f app/src/main/res/layout/activity_main.xml
+          cat <<'EOF' > app/src/main/res/layout/activity_main.xml
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
               android:layout_width="match_parent"
               android:layout_height="match_parent"
@@ -148,7 +157,6 @@ jobs:
                   android:text="Connect" />
           </LinearLayout>
           EOF
-          fi
 
           cat <<'EOF' > app/src/main/java/ir/freenetvt/vpn/ProfileRepository.kt
           package ir.freenetvt.vpn
@@ -156,7 +164,6 @@ jobs:
           import android.content.Context
 
           class ProfileRepository(private val context: Context) {
-
               enum class ProtocolType {
                   MASQUE,
                   IKEV2,
@@ -164,22 +171,14 @@ jobs:
                   WARP,
                   OPENVPN
               }
-
-              fun loadProfilesCountSafe(): Int {
-                  return try {
-                      loadAllProfiles().size
-                  } catch (_: Exception) {
-                      0
-                  }
-              }
-
+              fun loadProfilesCountSafe(): Int = try { loadAllProfiles().size } catch (_: Exception) { 0 }
               fun loadAllProfiles(): List<String> = emptyList()
-
               fun profilesByProtocol(type: ProtocolType): List<String> = emptyList()
           }
           EOF
 
       - name: Build Debug APK
+        shell: bash
         run: |
           set -e
           gradle assembleDebug --no-daemon --stacktrace
