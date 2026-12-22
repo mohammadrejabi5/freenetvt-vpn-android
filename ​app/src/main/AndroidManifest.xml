@@ -1,17 +1,33 @@
-<?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+private val vpnPermissionLauncher =
+    registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == RESULT_OK) {
+            launchFreenetVpnService()
+        } else {
+            setUiStateDisconnected(reason = "مجوز VPN داده نشد")
+        }
+    }
 
-    <application
-        android:label="FreeNetVT VPN"
-        android:theme="@style/Theme.AppCompat.Light.DarkActionBar">
-        <activity
-            android:name=".MainActivity"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
-    </application>
+fun onConnectButtonClicked() {
+    val hasValidProfile = activeStore.load(currentProtocol).activeNodeId != null ||
+        repository.nodesByProtocol(currentProtocol).isNotEmpty()
+    if (!hasValidProfile) {
+        setUiStateDisconnected(reason = "پروفایل فعالی یافت نشد")
+        return
+    }
 
-</manifest>
+    val prepareIntent = VpnService.prepare(this)
+    if (prepareIntent != null) {
+        setUiStateConnecting()
+        vpnPermissionLauncher.launch(prepareIntent)
+    } else {
+        launchFreenetVpnService()
+    }
+}
+
+private fun launchFreenetVpnService() {
+    setUiStateConnecting()
+    val intent = Intent(this, FreenetVpnService::class.java).apply {
+        action = FreenetVpnService.ACTION_START
+    }
+    startService(intent)
+}
