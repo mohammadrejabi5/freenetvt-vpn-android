@@ -137,25 +137,99 @@ jobs:
 
           rm -f app/src/main/res/layout/activity_main.xml
           cat <<'EOF' > app/src/main/res/layout/activity_main.xml
-          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+          <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+              xmlns:app="http://schemas.android.com/apk/res-auto"
               android:layout_width="match_parent"
               android:layout_height="match_parent"
-              android:gravity="center"
-              android:orientation="vertical"
-              android:padding="24dp">
-              <TextView
-                  android:id="@+id/statusText"
-                  android:layout_width="wrap_content"
+              android:padding="20dp">
+              <LinearLayout
+                  android:layout_width="match_parent"
                   android:layout_height="wrap_content"
-                  android:text="Profiles: 0"
-                  android:textSize="18sp" />
-              <Button
-                  android:id="@+id/toggleButton"
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:layout_marginTop="16dp"
-                  android:text="Connect" />
-          </LinearLayout>
+                  android:gravity="center_horizontal"
+                  android:orientation="vertical">
+                  <TextView
+                      android:id="@+id/tvStatus"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="Disconnected"
+                      android:textSize="20sp"
+                      android:textStyle="bold" />
+                  <TextView
+                      android:id="@+id/tvTimer"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="6dp"
+                      android:text="00:00:00"
+                      android:textSize="16sp" />
+                  <TextView
+                      android:id="@+id/tvLocation"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="12dp"
+                      android:text="Location: -" />
+                  <LinearLayout
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="8dp"
+                      android:gravity="center"
+                      android:orientation="horizontal">
+                      <TextView
+                          android:id="@+id/tvPing"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:layout_marginEnd="12dp"
+                          android:text="Ping: - ms" />
+                      <TextView
+                          android:id="@+id/tvDown"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:layout_marginEnd="12dp"
+                          android:text="Down: 0 B/s" />
+                      <TextView
+                          android:id="@+id/tvUp"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:text="Up: 0 B/s" />
+                  </LinearLayout>
+                  <com.google.android.material.chip.ChipGroup
+                      android:id="@+id/chipGroupProtocols"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="16dp"
+                      app:singleSelection="true">
+                      <com.google.android.material.chip.Chip
+                          android:id="@+id/chipIkev2"
+                          style="@style/Widget.Material3.Chip.Filter"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:text="IKEv2" />
+                      <com.google.android.material.chip.Chip
+                          android:id="@+id/chipMasque"
+                          style="@style/Widget.Material3.Chip.Filter"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:text="MASQUE" />
+                      <com.google.android.material.chip.Chip
+                          android:id="@+id/chipWireGuard"
+                          style="@style/Widget.Material3.Chip.Filter"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:text="WireGuard" />
+                  </com.google.android.material.chip.ChipGroup>
+                  <Button
+                      android:id="@+id/btnConnect"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="20dp"
+                      android:text="Connect" />
+                  <Button
+                      android:id="@+id/btnSettings"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="8dp"
+                      android:text="Settings" />
+              </LinearLayout>
+          </ScrollView>
           EOF
 
           cat <<'EOF' > app/src/main/java/ir/freenetvt/vpn/ProfileRepository.kt
