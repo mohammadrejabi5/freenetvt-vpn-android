@@ -4,6 +4,8 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
@@ -21,15 +23,21 @@ class FreenetVpnService : VpnService() {
                 return START_NOT_STICKY
             }
             else -> {
-                startForeground(NOTIFICATION_ID, buildNotification())
-                startTunnel()
+                startForegroundCompat(buildNotification())
+                val established = startTunnel()
+                if (!established) {
+                    stopTunnel()
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
             }
         }
         return START_STICKY
     }
 
-    private fun startTunnel() {
-        if (vpnInterface != null) return
+    private fun startTunnel(): Boolean {
+        if (vpnInterface != null) return true
 
         val builder = Builder()
             .setSession("FREENETVT")
@@ -38,12 +46,42 @@ class FreenetVpnService : VpnService() {
             .addDnsServer("1.1.1.1")
             .setMtu(1400)
 
-        vpnInterface = builder.establish()
+        try {
+            builder.addDisallowedApplication(packageName)
+        } catch (_: PackageManager.NameNotFoundException) {
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            builder.setMetered(false)
+        }
+
+        val fd = builder.establish() ?: return false
+        vpnInterface = fd
+        return true
+    }
+
+    private fun startForegroundCompat(notification: Notification) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(
+                NOTIFICATION_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+            )
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
     }
 
     private fun stopTunnel() {
-        vpnInterface?.close()
+        runCatching { vpnInterface?.close() }
         vpnInterface = null
+    }
+
+    override fun onRevoke() {
+        stopTunnel()
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+        super.onRevoke()
     }
 
     override fun onDestroy() {
