@@ -23,18 +23,17 @@ class ConnectRingView @JvmOverloads constructor(
 
     private val colorBlue = ContextCompat.getColor(context, R.color.accent_cyan)
     private val colorGreen = ContextCompat.getColor(context, R.color.accent_green)
-    // رنگ ست‌شده با تم (تیره و هماهنگ با پس‌زمینه بدون مشکیِ تیز)
     private val colorTrackMatched = ContextCompat.getColor(context, R.color.surface_card)
 
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = dp(4.5f)
+        strokeWidth = dp(5f)
         color = colorTrackMatched
     }
 
     private val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = dp(4.5f)
+        strokeWidth = dp(5f)
         strokeCap = Paint.Cap.ROUND
         color = colorBlue
     }
@@ -56,14 +55,15 @@ class ConnectRingView @JvmOverloads constructor(
         invalidate()
     }
 
-    fun startConnectingAnimation() {
+    fun startConnectingAnimation(timeoutMillis: Long = 30_000L) {
         stopAnimations()
+        val safeDuration = timeoutMillis.coerceAtLeast(1_000L)
         state = RingState.CONNECTING_GREEN
         arcPaint.color = colorGreen
-        sweepAngle = 16f
+        sweepAngle = 120f
 
         spinAnimator = ValueAnimator.ofFloat(0f, 360f).apply {
-            duration = 1200L
+            duration = 1100L
             repeatCount = ValueAnimator.INFINITE
             interpolator = LinearInterpolator()
             addUpdateListener { anim ->
@@ -73,8 +73,8 @@ class ConnectRingView @JvmOverloads constructor(
             start()
         }
 
-        growAnimator = ValueAnimator.ofFloat(16f, 360f).apply {
-            duration = 900L
+        growAnimator = ValueAnimator.ofFloat(120f, 352f).apply {
+            duration = safeDuration
             interpolator = LinearInterpolator()
             addUpdateListener { anim ->
                 sweepAngle = anim.animatedValue as Float
@@ -116,6 +116,13 @@ class ConnectRingView @JvmOverloads constructor(
             RingState.CONNECTED_GREEN -> {
                 canvas.drawArc(bounds, 0f, 360f, false, arcPaint)
             }
+        }
+    }
+
+    override fun onVisibilityChanged(changedView: View, visibility: Int) {
+        super.onVisibilityChanged(changedView, visibility)
+        if (visibility != VISIBLE) {
+            stopAnimations()
         }
     }
 
