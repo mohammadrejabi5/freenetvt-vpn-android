@@ -20,24 +20,24 @@ jobs:
           java-version: "17"
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions@v4
 
       - name: Build Debug APK
         run: |
           set -e
-          if [ -x ./gradlew ]; then
-            ./gradlew assembleDebug --no-daemon --stacktrace
-          elif [ -f ./gradlew ]; then
+          if [ -f "./gradlew" ]; then
             chmod +x ./gradlew
             ./gradlew assembleDebug --no-daemon --stacktrace
-          else
+          elif command -v gradle >/dev/null 2>&1; then
             gradle assembleDebug --no-daemon --stacktrace
+          else
+            echo "Gradle not found"
+            exit 1
           fi
 
       - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
         if: always()
+        uses: actions/upload-artifact@v4
         with:
           name: freenetvt-vpn-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: ignore
