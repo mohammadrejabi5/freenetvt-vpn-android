@@ -1,28 +1,41 @@
-package ir.freenetvt.vpn
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
 
-import android.os.Bundle
-import android.widget.Button
-import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
+android {
+    namespace = "ir.freenetvt.vpn"
+    compileSdk = 34
 
-class MainActivity : AppCompatActivity() {
+    defaultConfig {
+        applicationId = "ir.freenetvt.vpn"
+        minSdk = 24
+        targetSdk = 34
+        versionCode = 1
+        versionName = "0.1.0"
+    }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
+    buildFeatures {
+        viewBinding = true
+    }
 
-        val statusText = findViewById<TextView>(R.id.statusText)
-        val toggleButton = findViewById<Button>(R.id.toggleButton)
-
-        val repository = ProfileRepository(this)
-        val count = repository.loadProfilesCountSafe()
-        statusText.text = "Profiles: $count"
-
-        var connected = false
-        toggleButton.setOnClickListener {
-            connected = !connected
-            toggleButton.text = if (connected) "Disconnect" else "Connect"
-            statusText.text = if (connected) "Connected ($count)" else "Ready ($count)"
+    buildTypes {
+        release {
+            isMinifyEnabled = false
         }
     }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+}
+
+dependencies {
+    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("com.google.android.material:material:1.12.0")
 }
