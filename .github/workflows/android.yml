@@ -25,8 +25,14 @@ jobs:
       - name: Build Debug APK
         run: |
           set -e
-          chmod +x ./gradlew
-          ./gradlew assembleDebug
+          if [ -x ./gradlew ]; then
+            ./gradlew assembleDebug --no-daemon --stacktrace
+          elif [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+            ./gradlew assembleDebug --no-daemon --stacktrace
+          else
+            gradle assembleDebug --no-daemon --stacktrace
+          fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -34,3 +40,4 @@ jobs:
         with:
           name: freenetvt-vpn-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: ignore
