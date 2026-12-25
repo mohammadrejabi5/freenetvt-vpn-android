@@ -1,6 +1,7 @@
 package ir.freenetvt.vpn
 
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -39,6 +40,29 @@ class MainActivity : AppCompatActivity() {
         val uploadText = findViewById<TextView>(R.id.uploadText)
         val toggleButton = findViewById<MaterialButton>(R.id.toggleButton)
         val protocolGroup = findViewById<ChipGroup>(R.id.protocolChipGroup)
+        val chipOpenVpn = findViewById<Chip>(R.id.chipOpenVpn)
+        val chipWireGuard = findViewById<Chip>(R.id.chipWireGuard)
+        val chipIkev2Mask = findViewById<Chip>(R.id.chipIkev2Mask)
+
+        val normalBg = ContextCompat.getColorStateList(this, R.color.surface_card)
+        val normalStroke = ContextCompat.getColor(this, R.color.border_subtle)
+        val normalText = ContextCompat.getColor(this, R.color.text_primary)
+        val activeText = ContextCompat.getColor(this, R.color.bg_dark)
+
+        fun styleChips(checkedId: Int) {
+            val map = listOf(
+                chipOpenVpn to R.color.accent_cyan,
+                chipWireGuard to R.color.accent_green,
+                chipIkev2Mask to R.color.accent_amber
+            )
+            for ((chip, activeColorRes) in map) {
+                val isSelected = chip.id == checkedId
+                val activeColor = ContextCompat.getColor(this, activeColorRes)
+                chip.chipBackgroundColor = if (isSelected) ColorStateList.valueOf(activeColor) else normalBg
+                chip.chipStrokeColor = ColorStateList.valueOf(if (isSelected) activeColor else normalStroke)
+                chip.setTextColor(if (isSelected) activeText else normalText)
+            }
+        }
         val bottomNav = findViewById<BottomNavigationView>(R.id.bottomNav)
 
         val count = ProfileRepository(this).loadProfilesCountSafe()
@@ -107,13 +131,16 @@ class MainActivity : AppCompatActivity() {
         }
 
         protocolGroup.setOnCheckedStateChangeListener { _, checkedIds ->
-            selectedProtocol = when (checkedIds.firstOrNull()) {
-                R.id.chipWireGuard -> "WireGuard"
-                R.id.chipIkev2Mask -> "IKEv2 Mask"
-                else -> "OpenVPN"
+                val checkedId = checkedIds.firstOrNull() ?: R.id.chipOpenVpn
+                selectedProtocol = when (checkedId) {
+                    R.id.chipWireGuard -> "WireGuard"
+                    R.id.chipIkev2Mask -> "IKEv2 Mask"
+                    else -> "OpenVPN"
+                }
+                styleChips(checkedId)
+                if (state == ConnectionState.IDLE) statusText.text = "Profiles: $count • $selectedProtocol"
             }
-            if (state == ConnectionState.IDLE) statusText.text = "Profiles: $count • $selectedProtocol"
-        }
+            styleChips(protocolGroup.checkedChipId.takeIf { it != -1 } ?: R.id.chipOpenVpn)
 
         bottomNav.setOnItemSelectedListener { item ->
             when (item.itemId) {
