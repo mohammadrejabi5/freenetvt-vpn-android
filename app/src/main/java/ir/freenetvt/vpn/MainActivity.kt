@@ -110,12 +110,12 @@ class MainActivity : AppCompatActivity() {
             when (item.itemId) {
                 R.id.nav_home -> true
                 R.id.nav_profiles -> {
-                    Toast.makeText(this, "Profiles loaded: $profilesCount", Toast.LENGTH_SHORT).show()
+                    startActivity(Intent(this, ProfilesActivity::class.java))
                     true
                 }
                 R.id.nav_settings -> {
                     startActivity(Intent(this, SettingsActivity::class.java))
-                    false
+                    true
                 }
                 else -> false
             }
