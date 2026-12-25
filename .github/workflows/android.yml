@@ -107,6 +107,9 @@ jobs:
                       </intent-filter>
                   </activity>
                   <activity
+                      android:name=".ProfilesActivity"
+                      android:exported="false" />
+                  <activity
                       android:name=".SettingsActivity"
                       android:exported="false" />
               </application>
@@ -135,7 +138,8 @@ jobs:
           </LinearLayout>
           EOF
           fi
-          cat <<'EOF' > app/src/main/java/ir/freenetvt/vpn/ProfileRepository.kt
+          if [ ! -f app/src/main/java/ir/freenetvt/vpn/ProfileRepository.kt ]; then
+            cat <<'EOF' > app/src/main/java/ir/freenetvt/vpn/ProfileRepository.kt
           package ir.freenetvt.vpn
           import android.content.Context
           class ProfileRepository(private val context: Context) {
@@ -157,10 +161,13 @@ jobs:
               fun profilesByProtocol(type: ProtocolType): List<String> = emptyList()
           }
           EOF
+          fi
+
       - name: Build Debug APK
         run: |
           set -e
           gradle assembleDebug --no-daemon --stacktrace
+
       - name: Upload APK artifact
         if: always()
         uses: actions/upload-artifact@v4
