@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "updated_at": "2026-12-25T15:35:56.688883+00:00",
+  "protocols": {
+    "openvpn": [],
+    "wireguard": [],
+    "ikev2": []
+  }
+}
