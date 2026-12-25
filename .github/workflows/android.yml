@@ -171,6 +171,11 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/keystore/freenetvt-release.keystore"
 
       - name: Build Debug APK
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/keystore/freenetvt-release.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -e
           gradle assembleDebug --no-daemon --stacktrace
