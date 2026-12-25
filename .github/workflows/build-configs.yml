@@ -1,0 +1,96 @@
+name: Build Configs Index
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'configs/raw/**'
+      - '.github/workflows/build-configs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build index.json
+        env:
+          REPO: ${{ github.repository }}
+          REF: ${{ github.ref_name }}
+        run: |
+          python3 - <<'EOF'
+          import json, os, glob, datetime
+
+          raw_dir = "configs/raw"
+          dist_dir = "configs/dist"
+          os.makedirs(dist_dir, exist_ok=True)
+          raw_base = f"https://raw.githubusercontent.com/{os.environ['REPO']}/{os.environ['REF']}/configs/raw"
+
+          def load_array_json(path, proto):
+              if not os.path.exists(path):
+                  return []
+              with open(path, "r", encoding="utf-8") as f:
+                  data = json.load(f)
+              if not isinstance(data, list):
+                  raise ValueError(f"{path} must be a JSON array")
+              out = []
+              for i, item in enumerate(data):
+                  entry = dict(item)
+                  entry["protocol"] = proto
+                  entry.setdefault("id", f"{proto}-json-{i+1}")
+                  entry.setdefault("name", entry["id"])
+                  out.append(entry)
+              return out
+
+          def load_files(subdir, ext, proto):
+              out = []
+              for p in sorted(glob.glob(os.path.join(raw_dir, subdir, f"*.{ext}"))):
+                  name = os.path.basename(p)
+                  out.append({
+                      "id": name,
+                      "name": os.path.splitext(name)[0],
+                      "protocol": proto,
+                      "url": f"{raw_base}/{subdir}/{name}"
+                  })
+              return out
+
+          openvpn_list = (
+              load_files("openvpn", "ovpn", "openvpn")
+              + load_array_json(os.path.join(raw_dir, "openvpn", "servers.json"), "openvpn")
+          )
+          wireguard_list = (
+              load_files("wireguard", "conf", "wireguard")
+              + load_array_json(os.path.join(raw_dir, "wireguard", "servers.json"), "wireguard")
+          )
+          ikev2_list = (
+              load_array_json(os.path.join(raw_dir, "ikev2", "servers.json"), "ikev2")
+              + load_files("ikev2", "json", "ikev2")
+          )
+
+          out = {
+              "version": 1,
+              "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+              "protocols": {
+                  "openvpn": openvpn_list,
+                  "wireguard": wireguard_list,
+                  "ikev2": ikev2_list
+              }
+          }
+
+          with open(os.path.join(dist_dir, "index.json"), "w", encoding="utf-8") as f:
+              json.dump(out, f, ensure_ascii=False, indent=2)
+          EOF
+
+      - name: Commit & Push index.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add configs/dist/index.json
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: rebuild configs/dist/index.json"
+            git push
+          fi
