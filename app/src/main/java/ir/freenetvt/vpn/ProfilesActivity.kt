@@ -38,7 +38,7 @@ class ProfilesActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_profiles)
 
-        protocolKey = intent.getStringExtra("protocol")
+        protocolKey = intent.getStringExtra("protocol") ?: "all"
             ?: prefs.getString("selected_protocol", "openvpn")
             ?: "openvpn"
 
